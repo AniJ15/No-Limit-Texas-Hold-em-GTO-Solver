@@ -19,7 +19,9 @@ type Scenario = {
   hero_position: string;
   hero_hand: string[];
   board: string[];
-  villain_range: string;
+  villain_range?: string;
+  small_blind_bb: number;
+  big_blind_bb: number;
   effective_stack_bb: number;
   pot_bb: number;
   street: string;
@@ -61,6 +63,16 @@ type SolveResult = {
     spr_bucket: string;
     spr: number;
     villain_range_matrix: Record<string, number>;
+    villain_range_assumption: {
+      range: string;
+      source: string;
+      confidence: string;
+      rationale: string;
+    };
+    blinds: {
+      small_blind_bb: number;
+      big_blind_bb: number;
+    };
     note: string;
   };
   mixed_strategy_explanation: string;
@@ -70,11 +82,13 @@ const demo: Scenario = {
   hero_position: "Button",
   hero_hand: ["Ah", "Kh"],
   board: ["Qh", "7h", "2c"],
-  villain_range: "22+, A2s+, KTs+, QJs, ATo+",
+  villain_range: "",
+  small_blind_bb: 0.5,
+  big_blind_bb: 1,
   effective_stack_bb: 100,
   pot_bb: 6.5,
   street: "flop",
-  action_history: [],
+  action_history: ["Villain checks"],
   available_actions: ["check", "bet 33% pot", "bet 75% pot", "all-in"],
   cfr_iterations: 1000,
   rollouts: 5000,
@@ -179,11 +193,12 @@ function App() {
 
           <label>Hero cards<input value={scenario.hero_hand.join(" ")} onChange={(event) => patch({ hero_hand: event.target.value.split(/\s+/).filter(Boolean) })} /></label>
           <label>Board<input value={scenario.board.join(" ")} onChange={(event) => patch({ board: event.target.value.split(/\s+/).filter(Boolean) })} /></label>
-          <label>Villain range<textarea value={scenario.villain_range} onChange={(event) => patch({ villain_range: event.target.value })} /></label>
 
           <div className="grid-two">
             <label>Position<select value={scenario.hero_position} onChange={(event) => patch({ hero_position: event.target.value })}><option>Button</option><option>Big Blind</option></select></label>
             <label>Street<select value={scenario.street} onChange={(event) => patch({ street: event.target.value })}><option>preflop</option><option>flop</option><option>turn</option><option>river</option></select></label>
+            <label>Small blind{numberInput(scenario.small_blind_bb, (value) => patch({ small_blind_bb: value }), 0.01)}</label>
+            <label>Big blind{numberInput(scenario.big_blind_bb, (value) => patch({ big_blind_bb: value }), 0.01)}</label>
             <label>Pot BB{numberInput(scenario.pot_bb, (value) => patch({ pot_bb: value }), 0.1)}</label>
             <label>Stack BB{numberInput(scenario.effective_stack_bb, (value) => patch({ effective_stack_bb: value }), 1)}</label>
             <label>Iterations{numberInput(scenario.cfr_iterations, (value) => patch({ cfr_iterations: value }), 10)}</label>
@@ -205,7 +220,7 @@ function App() {
             <Metric icon={<Gauge size={18} />} label="Hero equity" value={result ? percent(result.equity.hero_equity) : "--"} />
             <Metric label="Win / Tie / Loss" value={result ? `${percent(result.equity.win_pct)} / ${percent(result.equity.tie_pct)} / ${percent(result.equity.loss_pct)}` : "--"} />
             <Metric label="Best pure action" value={result?.best_pure_action ?? "--"} />
-            <Metric label="Villain combos" value={result ? String(result.equity.villain_combos) : "--"} />
+            <Metric label="Inferred combos" value={result ? String(result.equity.villain_combos) : "--"} />
           </section>
 
           <div className="chart-grid">
@@ -261,6 +276,9 @@ function Explanation({ result }: { result: SolveResult | null }) {
           <div className="bucket-row"><span>Hand</span><strong>{result.abstraction_summary.hand_strength_bucket}</strong></div>
           <div className="bucket-row"><span>Board</span><strong>{result.abstraction_summary.board_texture_bucket}</strong></div>
           <div className="bucket-row"><span>SPR</span><strong>{result.abstraction_summary.spr.toFixed(2)} ({result.abstraction_summary.spr_bucket})</strong></div>
+          <div className="bucket-row"><span>Villain range</span><strong>{result.abstraction_summary.villain_range_assumption.source} / {result.abstraction_summary.villain_range_assumption.confidence}</strong></div>
+          <p>{result.abstraction_summary.villain_range_assumption.rationale}</p>
+          <p className="range-text">{result.abstraction_summary.villain_range_assumption.range}</p>
           <p>{result.mixed_strategy_explanation}</p>
           <p>{result.abstraction_summary.note}</p>
         </>
@@ -273,7 +291,7 @@ function RangeMatrix({ result }: { result: SolveResult | null }) {
   const matrix = result?.abstraction_summary.villain_range_matrix ?? {};
   return (
     <section className="panel range-panel">
-      <h2>Villain Range Matrix</h2>
+      <h2>Inferred Villain Range Matrix</h2>
       <div className="matrix">
         {ranks.flatMap((row, rowIndex) =>
           ranks.map((col, colIndex) => {

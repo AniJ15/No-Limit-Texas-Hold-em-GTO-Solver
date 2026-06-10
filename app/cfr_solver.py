@@ -82,7 +82,12 @@ def solve_scenario(scenario) -> dict:
         "pot_bucket": pot_bucket(scenario.pot_bb),
         "spr_bucket": spr_bucket(scenario.effective_stack_bb, scenario.pot_bb),
         "spr": scenario.effective_stack_bb / scenario.pot_bb,
-        "villain_range_matrix": range_matrix(scenario.villain_range, hero + board),
+        "blinds": {
+            "small_blind_bb": scenario.small_blind_bb,
+            "big_blind_bb": scenario.big_blind_bb,
+        },
+        "villain_range_assumption": ev_result["villain_range_assumption"],
+        "villain_range_matrix": range_matrix(ev_result["villain_range_assumption"]["range"], hero + board),
         "note": "Approximate abstraction-based CFR+; not a full no-limit equilibrium solve.",
     }
     return {

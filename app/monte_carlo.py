@@ -7,6 +7,7 @@ from statistics import pstdev
 from .cards import Card, parse_cards, remaining_deck
 from .hand_evaluator import compare
 from .range_parser import WeightedCombo, parse_range
+from .range_inference import infer_villain_range
 
 
 def _complete_board(rng: random.Random, hero: list[Card], villain: list[Card], board: list[Card]) -> list[Card]:
@@ -18,12 +19,12 @@ def _complete_board(rng: random.Random, hero: list[Card], villain: list[Card], b
 def estimate_equity(
     hero_cards: list[Card],
     board_cards: list[Card],
-    villain_range: str,
+    villain_range: str | None,
     rollouts: int,
     seed: int = 7,
 ) -> dict:
     blocked = hero_cards + board_cards
-    combos = parse_range(villain_range, blocked)
+    combos = parse_range(villain_range or "", blocked)
     if not combos:
         raise ValueError("Villain range has no valid combos after blockers")
     rng = random.Random(seed)
@@ -76,7 +77,8 @@ def action_cost(action: str, pot_bb: float, stack_bb: float) -> float:
 def estimate_action_evs(scenario, actions: list[str] | None = None) -> dict:
     hero = parse_cards(scenario.hero_hand)
     board = parse_cards(scenario.board)
-    equity = estimate_equity(hero, board, scenario.villain_range, scenario.rollouts, scenario.seed)
+    inferred_range = infer_villain_range(scenario)
+    equity = estimate_equity(hero, board, inferred_range.range_text, scenario.rollouts, scenario.seed)
     hero_equity = equity["hero_equity"]
     pot = scenario.pot_bb
     stack = scenario.effective_stack_bb
@@ -122,4 +124,10 @@ def estimate_action_evs(scenario, actions: list[str] | None = None) -> dict:
         "ev_by_action": evs,
         "best_pure_action": max(evs.items(), key=lambda item: item[1]["ev_bb"])[0],
         "return_histogram": returns,
+        "villain_range_assumption": {
+            "range": inferred_range.range_text,
+            "source": inferred_range.source,
+            "confidence": inferred_range.confidence,
+            "rationale": inferred_range.rationale,
+        },
     }

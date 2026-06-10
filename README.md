@@ -8,8 +8,9 @@ This is intentionally an approximate simulation project, not a production-grade 
 
 - Heads-up only: Hero and Villain.
 - Card parsing, 52-card deck generation, and 5/6/7-card hand evaluation.
-- Range parser for notation such as `22+`, `99-JJ`, `A2s+`, `ATo+`, `QJs`, and exact combos like `AhKh`.
-- Blocker-aware villain combo expansion.
+- Optional range parser for notation such as `22+`, `99-JJ`, `A2s+`, `ATo+`, `QJs`, and exact combos like `AhKh`.
+- Villain range inference from position, street, stack depth, blinds, and action history when no range is supplied.
+- Blocker-aware villain combo expansion for explicit and inferred ranges.
 - Monte Carlo equity, win/tie/loss frequency, action EV, confidence intervals, and sampled return distributions.
 - Approximate CFR+ solver with positive regret clipping, average strategy accumulation, convergence history, regret table, and exploitability proxy.
 - Abstractions for hand strength, board texture, pot size, SPR, and action history.
@@ -63,7 +64,7 @@ Open the Vite URL shown in the terminal. The Vite dev server proxies `/api` to `
 The dashboard includes the requested demo:
 
 - Hero: `Ah Kh`
-- Villain range: `22+, A2s+, KTs+, QJs, ATo+`
+- Villain range: inferred from the action history and position
 - Board: `Qh 7h 2c`
 - Position: Button
 - Pot: `6.5 BB`
@@ -73,6 +74,17 @@ The dashboard includes the requested demo:
 - Rollouts: `5000`
 
 With the current abstraction, the demo usually produces a frequent small bet, meaningful 75% pot betting, a non-trivial check frequency, and a very low deep-stack all-in frequency.
+
+## Range Inference
+
+You do not need to enter a villain range in the dashboard. If `villain_range` is blank or omitted, the backend assigns an internal heads-up range based on the action so far:
+
+- passive or no action keeps Villain wide,
+- raises and 3-bets condense the range,
+- 4-bets and all-ins use a tight value-heavy range,
+- postflop aggression narrows the continuing range.
+
+The inferred range, confidence level, and rationale are returned in the solver response and shown in the explanation panel.
 
 ## Solver Notes
 

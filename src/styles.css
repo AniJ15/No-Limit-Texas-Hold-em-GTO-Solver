@@ -46,6 +46,7 @@ input:focus, select:focus, textarea:focus { border-color: #59d4c8; box-shadow: 0
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(280px, 1fr)); gap: 18px; }
 .chart-grid .panel { padding: 18px; min-height: 290px; }
 .explanation p { color: #aebed2; line-height: 1.55; margin: 12px 0 0; }
+.range-text { color: #59d4c8; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
 .bucket-row { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #213043; padding: 10px 0; color: #9fb0c7; }
 .bucket-row strong { color: #f7c948; text-transform: capitalize; }
 
